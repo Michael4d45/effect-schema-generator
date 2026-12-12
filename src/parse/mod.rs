@@ -15,6 +15,7 @@ mod types;
 mod uses;
 
 pub use class::parse_data_class;
+pub(crate) use class::parse_data_class_with_options;
 pub use enums::parse_enum;
 pub use phpdoc::phpdoc_type_string;
 

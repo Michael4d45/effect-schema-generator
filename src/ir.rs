@@ -236,11 +236,7 @@ impl TypeIr {
                     param.mark_enums(enum_fqcns);
                 }
             }
-            Self::Array { item } => {
-                if let Some(item) = item {
-                    item.mark_enums(enum_fqcns);
-                }
-            }
+            Self::Array { item: Some(item) } => item.mark_enums(enum_fqcns),
             Self::Nullable { inner } => inner.mark_enums(enum_fqcns),
             Self::Record { key, value } => {
                 key.mark_enums(enum_fqcns);

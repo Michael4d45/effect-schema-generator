@@ -271,3 +271,41 @@ fn cli_transform_writes_files() {
         .join("EffectSchemaGenerator/Tests/Fixtures/UserData.ts")
         .exists());
 }
+
+#[test]
+fn phpdoc_precedence_keeps_fallback_for_untyped_properties() {
+    let tmp = tempfile::tempdir().unwrap();
+    fs::write(
+        tmp.path().join("Example.php"),
+        r#"<?php
+        namespace App;
+        class Example extends \Spatie\LaravelData\Data {
+            /** @var bool */
+            public string $typed;
+            /** @var bool */
+            public $untyped;
+            /** @param bool $promoted */
+            public function __construct(public string $promoted) {}
+        }
+    "#,
+    )
+    .unwrap();
+    for overrides in [true, false] {
+        let ir = generate(&Config {
+            data_paths: vec![tmp.path().into()],
+            phpdoc_overrides_types: overrides,
+            ..Config::default()
+        })
+        .unwrap();
+        let props = &ir.namespaces["App"].schemas[0].properties;
+        assert_eq!(props.len(), 3);
+        for prop in props {
+            let expected = if overrides || prop.name == "untyped" {
+                TypeIr::Bool
+            } else {
+                TypeIr::String
+            };
+            assert_eq!(prop.ty, expected, "{}", prop.name);
+        }
+    }
+}

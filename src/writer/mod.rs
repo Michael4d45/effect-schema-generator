@@ -73,11 +73,15 @@ pub fn relative_import_path(from_file: &str, to_file: &str) -> String {
 }
 
 pub fn schema_file_path(namespace: &str, schema_name: &str) -> String {
-    format!("{}/{}.ts", namespace.replace('\\', "/"), schema_name)
+    if namespace.is_empty() {
+        format!("{schema_name}.ts")
+    } else {
+        format!("{}/{}.ts", namespace.replace('\\', "/"), schema_name)
+    }
 }
 
 pub fn enum_file_path(namespace: &str, enum_name: &str) -> String {
-    format!("{}/{}.ts", namespace.replace('\\', "/"), enum_name)
+    schema_file_path(namespace, enum_name)
 }
 
 pub fn fqcn_file_path(fqcn: &str) -> String {
@@ -99,8 +103,14 @@ pub fn write(ir: &RootIr, transformers: &[Box<dyn Transformer>], config: &Config
         transformer.preprocess(&mut ir);
     }
 
+    // Validate custom helper paths before removing the previous generation.
+    for transformer in transformers.iter().filter(|t| t.provides_file()) {
+        if let Some(path) = transformer.file_path() {
+            validate_relative_path(&path)?;
+        }
+    }
     if config.clear_output_directory_before_write {
-        clear_output_directory_contents(&config.output_directory)?;
+        clear_output_directory_contents(config)?;
     }
 
     write_transformer_files(transformers, &config.output_directory)?;
@@ -151,8 +161,33 @@ fn write_transformer_files(
     Ok(())
 }
 
+fn validate_relative_path(relative: &str) -> Result<()> {
+    use std::path::Component;
+    let path = Path::new(relative);
+    if path.file_name().is_none()
+        || path
+            .components()
+            .any(|part| !matches!(part, Component::Normal(_) | Component::CurDir))
+    {
+        return Err(crate::Error::Config(format!(
+            "invalid output file path: {relative}"
+        )));
+    }
+    Ok(())
+}
+
 fn write_output_file(output_directory: &Path, relative: &str, content: &str) -> Result<()> {
-    let full = output_directory.join(relative);
+    validate_relative_path(relative)?;
+    let mut full = output_directory.to_path_buf();
+    for component in Path::new(relative).components() {
+        full.push(component);
+        if full.is_symlink() {
+            return Err(crate::Error::Config(format!(
+                "refusing to write through symlink: {}",
+                full.display()
+            )));
+        }
+    }
     if let Some(parent) = full.parent() {
         fs::create_dir_all(parent)?;
     }
@@ -161,9 +196,25 @@ fn write_output_file(output_directory: &Path, relative: &str, content: &str) -> 
     Ok(())
 }
 
-fn clear_output_directory_contents(dir: &Path) -> Result<()> {
+fn clear_output_directory_contents(config: &Config) -> Result<()> {
+    let dir = &config.output_directory;
     if !dir.is_dir() {
         return Ok(());
+    }
+    let output = dir.canonicalize()?;
+    let inputs = config.data_paths.iter().chain(&config.enum_paths);
+    if dir.is_symlink()
+        || std::env::current_dir()?
+            .canonicalize()?
+            .starts_with(&output)
+        || inputs
+            .filter_map(|p| p.canonicalize().ok())
+            .any(|p| p.starts_with(&output))
+    {
+        return Err(crate::Error::Config(format!(
+            "refusing to clear output directory: {}",
+            dir.display()
+        )));
     }
     for entry in fs::read_dir(dir)? {
         let entry = entry?;

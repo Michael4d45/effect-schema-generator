@@ -265,3 +265,58 @@ fn write_nullable_and_imports() {
     assert!(content.contains("from '../Enums/Color'"));
     assert!(content.contains("favoriteColor: Color"));
 }
+
+#[test]
+fn global_namespace_outputs_are_relative() {
+    assert_eq!(schema_file_path("", "User"), "User.ts");
+    assert_eq!(enum_file_path("", "Role"), "Role.ts");
+}
+
+#[test]
+fn clearing_output_must_preserve_php_inputs() {
+    let tmp = tempfile::tempdir().unwrap();
+    let input = tmp.path().join("Data");
+    fs::create_dir(&input).unwrap();
+    let cfg = Config {
+        output_directory: tmp.path().into(),
+        data_paths: vec![input.clone()],
+        ..Config::default()
+    };
+    assert!(write(&user_data_ir(), &[], &cfg).is_err());
+    assert!(input.exists());
+}
+
+#[test]
+fn invalid_helper_paths_fail_before_clearing_output() {
+    let tmp = tempfile::tempdir().unwrap();
+    let out = tmp.path().join("out");
+    fs::create_dir(&out).unwrap();
+    let marker = out.join("original.ts");
+    fs::write(&marker, "original").unwrap();
+    let mut cfg = Config::from_toml_str(
+        r#"
+        [[type_maps]]
+        match = "Example"
+        interface = "string"
+        schema = "S.String"
+        file_path = "../outside.ts"
+        file_content = "unexpected"
+    "#,
+    )
+    .unwrap();
+    cfg.output_directory = out;
+    assert!(write(&user_data_ir(), &load_plugins(&cfg), &cfg).is_err());
+    assert!(marker.exists());
+    assert!(!tmp.path().join("outside.ts").exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn existing_symlinks_cannot_redirect_generated_files() {
+    let tmp = tempfile::tempdir().unwrap();
+    let out = tmp.path().join("out");
+    fs::create_dir(&out).unwrap();
+    std::os::unix::fs::symlink(tmp.path(), out.join("App")).unwrap();
+    assert!(write(&user_data_ir(), &[], &write_cfg(&out, &[])).is_err());
+    assert!(!tmp.path().join("Data").exists());
+}

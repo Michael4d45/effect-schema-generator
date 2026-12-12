@@ -1,7 +1,8 @@
 [package]
 name = "effect-schema-generator"
-version = "0.7.1"
+version = "0.7.2"
 edition = "2021"
+rust-version = "1.100"
 description = "Generate TypeScript interfaces and Effect schemas from PHP Spatie Data classes"
 license = "MIT"
 
@@ -10,16 +11,16 @@ name = "effect-schema"
 path = "src/main.rs"
 
 [dependencies]
-mago-allocator = "1.46"
-mago-database = "1.46"
+mago-allocator = "1.65.1"
+mago-database = "1.65.1"
 mago-docblock = "1.42"
-mago-names = "1.46"
-mago-php-version = "1.46"
-mago-span = "1.46"
-mago-syntax = "1.46"
+mago-names = "1.65.1"
+mago-php-version = "1.65.1"
+mago-span = "1.65.1"
+mago-syntax = "1.65.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-toml = "0.8"
+toml = "1.2"
 walkdir = "2"
 thiserror = "2"
 clap = { version = "4", features = ["derive"] }

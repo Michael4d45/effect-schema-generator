@@ -1,6 +1,6 @@
 {
   "name": "@michael4d45/effect-schema-generator",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "description": "Generate TypeScript interfaces and Effect schemas from Spatie Laravel Data classes",
   "type": "module",
   "license": "MIT",
@@ -40,7 +40,8 @@
     "node": ">=20"
   },
   "dependencies": {
-    "minimatch": "^10.0.0"
+    "minimatch": "^11.0.12",
+    "smol-toml": "^1.9.1"
   },
   "peerDependencies": {
     "vite": "^6.0.0 || ^7.0.0 || ^8.0.0"

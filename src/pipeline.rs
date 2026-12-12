@@ -37,7 +37,11 @@ pub fn generate_with_stats(config: &Config) -> Result<(RootIr, GenerateStats)> {
 
     for fqcn in &data_classes {
         if let Some(path) = fqcn_to_path.get(fqcn) {
-            tokens.push(Token::Class(crate::parse::parse_data_class(fqcn, path)?));
+            tokens.push(Token::Class(crate::parse::parse_data_class_with_options(
+                fqcn,
+                path,
+                config.phpdoc_overrides_types,
+            )?));
         }
     }
     for fqcn in &enums {

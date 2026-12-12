@@ -3,46 +3,25 @@ import { existsSync, readFileSync } from 'node:fs';
 import osPath from 'node:path';
 import { promisify } from 'node:util';
 import { minimatch } from 'minimatch';
+import { parse as parseToml } from 'smol-toml';
 import { resolveBinary } from './resolve-binary.js';
 
 const execFileAsync = promisify(execFile);
 
-/** @type {import('rollup').PluginContext | undefined} */
-let pluginContext;
+const normalize = (path) => path.replaceAll('\\', '/');
 
-const watchPatternsFromConfig = (root, configPath) => {
-    if (!existsSync(configPath)) {
-        return [];
-    }
+const watchDirectories = (configPath) => {
+    if (!existsSync(configPath)) return [];
     const text = readFileSync(configPath, 'utf8');
-    const paths = [];
-    for (const key of ['data_paths', 'enum_paths']) {
-        const block = text.match(new RegExp(`${key}\\s*=\\s*\\[([^\\]]*)\\]`, 's'));
-        if (!block) {
-            continue;
-        }
-        for (const match of block[1].matchAll(/"([^"]+)"/g)) {
-            paths.push(match[1]);
-        }
-    }
-    return paths.map((dir) => {
-        const rel = osPath.isAbsolute(dir) ? osPath.relative(root, dir) : dir;
-        return `${rel.replaceAll('\\', '/').replace(/\/$/, '')}/**/*.php`;
-    });
-};
-
-const shouldRun = (patterns, opts) => {
-    const file = opts.file.replaceAll('\\', '/');
-    return patterns.some((pattern) => {
-        const resolved = osPath
-            .resolve(opts.server.config.root, pattern)
-            .replaceAll('\\', '/');
-        return minimatch(file, resolved);
-    });
+    const config = configPath.endsWith('.json') ? JSON.parse(text) : parseToml(text);
+    const base = osPath.dirname(configPath);
+    return [...(config.data_paths ?? []), ...(config.enum_paths ?? [])].map(
+        (dir) => normalize(osPath.join(osPath.resolve(base, dir), osPath.sep)),
+    );
 };
 
 /**
- * Vite plugin: spawn `effect-schema transform --config <toml>` on build and PHP HMR.
+ * Vite plugin: spawn `effect-schema transform --config <file>` on build and PHP HMR.
  * Does not boot Laravel.
  *
  * @param {{ config?: string, binary?: string, patterns?: string[] }} [options]
@@ -55,21 +34,22 @@ export const laravelDataTypes = ({
 } = {}) => {
     let root = process.cwd();
     let configPath = osPath.resolve(root, config);
-    let watchPatterns = patterns ?? [];
+    let directories = [];
+    let globs;
     let bin = binary ?? '';
 
-    const runCommand = async () => {
+    const runCommand = async (pluginContext) => {
         try {
             await execFileAsync(bin, ['transform', '--config', configPath], {
                 cwd: root,
             });
-            pluginContext?.info('[effect-schema] TypeScript types generated.');
+            pluginContext.info('[effect-schema] TypeScript types generated.');
         } catch (error) {
             const e = error;
             const details = [e.message || '', e.stdout || '', e.stderr || '']
                 .filter(Boolean)
                 .join('\n');
-            pluginContext?.error(
+            pluginContext.error(
                 '[effect-schema] Failed to generate types:\n' + details,
             );
         }
@@ -82,18 +62,26 @@ export const laravelDataTypes = ({
             root = resolved.root;
             configPath = osPath.resolve(root, config);
             bin = binary ?? resolveBinary(root);
-            watchPatterns = (patterns ?? watchPatternsFromConfig(root, configPath)).map(
-                (pattern) => pattern.replaceAll('\\', '/'),
-            );
+            globs = patterns?.map((pattern) => normalize(osPath.resolve(root, normalize(pattern))));
+            if (!globs) directories = watchDirectories(configPath);
         },
         buildStart() {
-            pluginContext = this;
-            return runCommand();
+            return runCommand(this);
         },
-        async handleHotUpdate({ file, server }) {
-            if (shouldRun(watchPatterns, { file, server })) {
-                await runCommand();
+        async handleHotUpdate({ file }) {
+            const path = normalize(file);
+            if (path === normalize(configPath)) {
+                if (!globs) directories = watchDirectories(configPath);
+            } else if (globs) {
+                if (!globs.some((glob) => minimatch(path, glob))) return;
+            } else if (
+                !path.endsWith('.php') ||
+                path.endsWith('.blade.php') ||
+                !directories.some((dir) => path.startsWith(dir))
+            ) {
+                return;
             }
+            await runCommand(this);
         },
     };
 };

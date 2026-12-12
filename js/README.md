@@ -26,7 +26,7 @@ export default defineConfig({
 });
 ```
 
-The plugin reads `data_paths` / `enum_paths` from `effect-schema.toml` and regenerates types on PHP HMR. It does not boot Laravel.
+The plugin reads `data_paths` and `enum_paths` from `effect-schema.toml` by default. Pass `{ config: 'config/types.json' }` to use another TOML or JSON file. Input paths are relative to that file. Explicit `patterns` globs are relative to the Vite root. When Vite reports a config edit, the plugin refreshes the paths and regenerates types without booting Laravel.
 
 Override the binary with `EFFECT_SCHEMA_BIN` or `{ binary: '/path/to/effect-schema' }`.
 

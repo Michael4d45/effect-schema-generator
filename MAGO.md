@@ -1,6 +1,6 @@
 # Mago crate notes (in-process, not the CLI)
 
-Version pin: `mago-syntax` / `mago-names` / `mago-database` / `mago-allocator` **1.46**. `mago-docblock` **1.42**.
+Minimum versions: `mago-syntax` / `mago-names` / `mago-database` / `mago-allocator` **1.65.1**. `mago-docblock` **1.42**.
 
 ## Parse a file
 

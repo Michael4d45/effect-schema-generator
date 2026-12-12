@@ -22,24 +22,32 @@ use super::types::{convert_attributes, convert_hint, is_public_non_static, varia
 use super::uses::collect_use_map;
 
 #[derive(Debug, Clone)]
+struct ParsedProperty {
+    token: PublicPropertyToken,
+    has_native_hint: bool,
+}
+
+#[derive(Debug, Clone)]
 struct ClassLikeInfo {
     namespace: String,
     fqcn: String,
     file: PathBuf,
     uses: BTreeMap<String, String>,
-    properties: Vec<PublicPropertyToken>,
+    properties: Vec<ParsedProperty>,
     attributes: Vec<AttributeIr>,
     parent: Option<String>,
     traits: Vec<String>,
 }
 
 struct Loader {
+    phpdoc_overrides_types: bool,
     cache: HashMap<String, Option<ClassLikeInfo>>,
 }
 
 impl Loader {
-    fn new() -> Self {
+    fn new(phpdoc_overrides_types: bool) -> Self {
         Self {
+            phpdoc_overrides_types,
             cache: HashMap::new(),
         }
     }
@@ -56,9 +64,17 @@ impl Loader {
 }
 
 pub fn parse_data_class(fqcn: &str, file: &Path) -> Result<ClassToken> {
+    parse_data_class_with_options(fqcn, file, true)
+}
+
+pub(crate) fn parse_data_class_with_options(
+    fqcn: &str,
+    file: &Path,
+    phpdoc_overrides_types: bool,
+) -> Result<ClassToken> {
     let info = parse_class_like_file(file, fqcn)?
         .ok_or_else(|| Error::Parse(format!("class {fqcn} not found in {}", file.display())))?;
-    let mut loader = Loader::new();
+    let mut loader = Loader::new(phpdoc_overrides_types);
     loader.cache.insert(fqcn.to_string(), Some(info.clone()));
 
     let uses = merge_uses(&info, &mut loader);
@@ -135,8 +151,12 @@ fn collect_properties(
     }
 
     for property in &info.properties {
-        if seen.insert(property.name.clone()) {
-            properties.push(property.clone());
+        if seen.insert(property.token.name.clone()) {
+            let mut token = property.token.clone();
+            if property.has_native_hint && !loader.phpdoc_overrides_types {
+                token.phpdoc_type = None;
+            }
+            properties.push(token);
         }
     }
 
@@ -377,7 +397,7 @@ fn extract_members_properties(
     members: &mago_syntax::cst::Sequence<'_, ClassLikeMember<'_>>,
     body_start: u32,
     class_span_start: u32,
-) -> Vec<PublicPropertyToken> {
+) -> Vec<ParsedProperty> {
     let class_doc = doc_tags_between(arena, program, 0, class_span_start);
     let constructor = members.iter().find_map(|member| match member {
         ClassLikeMember::Method(method) if is_constructor(method) => Some(method),
@@ -474,7 +494,7 @@ fn plain_properties(
     own_doc: Option<&DocTags>,
     constructor_doc: Option<&DocTags>,
     class_doc: Option<&DocTags>,
-) -> Vec<PublicPropertyToken> {
+) -> Vec<ParsedProperty> {
     if !is_public_non_static(property.modifiers()) {
         return Vec::new();
     }
@@ -495,11 +515,14 @@ fn plain_properties(
         .map(|variable| {
             let name = variable_name(variable.name);
             let phpdoc_type = phpdoc_for_property(own_doc, constructor_doc, class_doc, &name);
-            PublicPropertyToken {
-                name,
-                native_type: native_type.clone(),
-                phpdoc_type,
-                attributes: attributes.clone(),
+            ParsedProperty {
+                has_native_hint: property.hint().is_some(),
+                token: PublicPropertyToken {
+                    name,
+                    native_type: native_type.clone(),
+                    phpdoc_type,
+                    attributes: attributes.clone(),
+                },
             }
         })
         .collect()
@@ -515,7 +538,7 @@ fn promoted_properties(
     current_fqcn: &str,
     constructor_doc: Option<&DocTags>,
     class_doc: Option<&DocTags>,
-) -> Vec<PublicPropertyToken> {
+) -> Vec<ParsedProperty> {
     let mut properties = Vec::new();
     let mut prev_end = method.parameter_list.left_parenthesis.end.offset;
     for param in method.parameter_list.parameters.iter() {
@@ -533,11 +556,14 @@ fn promoted_properties(
             .map(|hint| convert_hint(hint, resolved, namespace, current_fqcn))
             .unwrap_or(NativeType::String);
         let phpdoc_type = phpdoc_for_property(own_doc.as_ref(), constructor_doc, class_doc, &name);
-        properties.push(PublicPropertyToken {
-            name,
-            native_type,
-            phpdoc_type,
-            attributes: convert_attributes(&param.attribute_lists, resolved, namespace),
+        properties.push(ParsedProperty {
+            has_native_hint: param.hint.is_some(),
+            token: PublicPropertyToken {
+                name,
+                native_type,
+                phpdoc_type,
+                attributes: convert_attributes(&param.attribute_lists, resolved, namespace),
+            },
         });
     }
     properties

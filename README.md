@@ -31,9 +31,12 @@ rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl
 
 GitHub Actions (`.github/workflows/release.yml`) builds platform binaries, copies them into `js/binaries/`, and `npm publish`s `@michael4d45/effect-schema-generator` via npm Trusted Publishing (OIDC). Configure the trusted publisher on that npm package for repo `Michael4d45/effect-schema-generator` and workflow `release.yml`.
 
+Choose a fresh version and update Cargo.toml, js/package.json, the platform manifests under js/npm-packages, and both lockfiles. Commit the changes and wait for CI to pass. From that commit, run the following with Python 3.11 or later.
+
 ```bash
-git tag v0.7.1
-git push origin v0.7.1
+tag=$(python3 scripts/check-release.py) &&
+  git tag "$tag" &&
+  git push origin "refs/tags/$tag"
 ```
 
-Composer is Packagist `michael4d45/effect-schema-generator` (root `composer.json`, sources in `php/`). After tagging, point the existing Packagist listing at `https://github.com/Michael4d45/effect-schema-generator`.
+Packagist can publish the Composer package as soon as the tag is pushed, even if npm publishing fails. Rerun the original workflow for a transient failure. If the code needs a fix, publish a new patch version. Never move or delete a published tag.
