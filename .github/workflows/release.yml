@@ -22,7 +22,7 @@ jobs:
           python3 scripts/check-release.py "$GITHUB_REF_NAME"
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test --locked
+      - run: cargo test --workspace --locked
       - uses: actions/setup-node@v4
         with:
           node-version: 24

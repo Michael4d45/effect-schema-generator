@@ -2,7 +2,7 @@ pub mod builder;
 pub mod config;
 pub mod discovery;
 pub mod error;
-pub mod ir;
+pub use effect_schema_core::ir;
 pub mod parse;
 pub mod pipeline;
 pub mod plugins;

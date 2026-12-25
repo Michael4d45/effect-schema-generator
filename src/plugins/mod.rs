@@ -1,73 +1,27 @@
 mod collection;
-mod const_object_enum;
 mod date;
-mod effect_schema_enum;
 mod hidden;
 mod lazy_optional;
 mod length_aware_paginator;
 mod snake_case;
 mod snake_case_attribute;
-mod type_enum;
 mod type_map;
 mod uploaded_file;
 
 pub use collection::CollectionPlugin;
-pub use const_object_enum::ConstObjectEnumWriter;
 pub use date::DatePlugin;
-pub use effect_schema_enum::EffectSchemaEnumWriter;
 pub use hidden::HiddenPlugin;
 pub use lazy_optional::LazyOptionalPlugin;
 pub use length_aware_paginator::LengthAwarePaginatorPlugin;
 pub use snake_case::SnakeCasePlugin;
 pub use snake_case_attribute::SnakeCaseAttributePlugin;
-pub use type_enum::TypeEnumWriter;
 pub use type_map::TypeMapPlugin;
 pub use uploaded_file::UploadedFilePlugin;
 
 use crate::config::Config;
-use crate::ir::{AttributeIr, EnumIr, PropertyIr, SchemaIr, TypeIr, WriterContext};
 
-pub trait Transformer: Send + Sync {
-    fn can_transform(
-        &self,
-        input: TransformInput<'_>,
-        context: WriterContext,
-        class_attributes: &[crate::ir::AttributeIr],
-        property_attributes: &[crate::ir::AttributeIr],
-    ) -> bool;
-
-    fn transform(
-        &self,
-        input: TransformInput<'_>,
-        context: WriterContext,
-        class_attributes: &[crate::ir::AttributeIr],
-        property_attributes: &[crate::ir::AttributeIr],
-        inner: &dyn Fn(&TypeIr, WriterContext) -> String,
-    ) -> String;
-
-    fn provides_file(&self) -> bool {
-        false
-    }
-
-    fn file_path(&self) -> Option<String> {
-        None
-    }
-
-    fn file_content(&self) -> Option<String> {
-        None
-    }
-
-    /// Mutate IR before writing (optional/hidden/snake_case).
-    fn preprocess(&self, _root: &mut crate::ir::RootIr) {}
-}
-
-#[derive(Clone, Copy)]
-pub enum TransformInput<'a> {
-    Type(&'a TypeIr),
-    Schema(&'a SchemaIr),
-    Enum(&'a EnumIr),
-    Property(&'a PropertyIr),
-}
+use crate::ir::{AttributeIr, PropertyIr};
+pub use effect_schema_core::plugins::*;
 
 pub fn load_plugins(config: &Config) -> Vec<Box<dyn Transformer>> {
     let mut plugins: Vec<Box<dyn Transformer>> = config
@@ -133,9 +87,4 @@ pub(crate) fn to_snake_case(value: &str) -> String {
         out.push(c.to_ascii_lowercase());
     }
     out
-}
-
-pub(crate) fn is_enum_writer(t: &dyn Transformer) -> bool {
-    let dummy = EnumIr::new("Dummy", Vec::new(), "string");
-    t.can_transform(TransformInput::Enum(&dummy), WriterContext::Enum, &[], &[])
 }
