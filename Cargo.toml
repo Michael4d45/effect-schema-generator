@@ -1,3 +1,10 @@
+[workspace]
+members = ["crates/effect-schema-core", "crates/effect-schema-rust"]
+resolver = "2"
+
+[workspace.dependencies]
+effect-schema-core = { path = "crates/effect-schema-core", version = "0.1.0" }
+
 [package]
 name = "effect-schema-generator"
 version = "0.7.2"
@@ -11,6 +18,7 @@ name = "effect-schema"
 path = "src/main.rs"
 
 [dependencies]
+effect-schema-core.workspace = true
 mago-allocator = "1.65.1"
 mago-database = "1.65.1"
 mago-docblock = "1.42"

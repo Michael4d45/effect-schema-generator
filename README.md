@@ -1,6 +1,6 @@
 # effect-schema-generator
 
-Native generator for TypeScript / Effect schemas from Spatie Laravel Data classes. PHP source of truth: [Laravel-Effect-Generator](https://github.com/Michael4d45/Laravel-Effect-Generator).
+This Cargo workspace generates TypeScript interfaces and Effect schemas from Spatie Laravel Data classes and Rust DTOs. Both frontends use the same TypeScript writer.
 
 ## Packages
 
@@ -8,15 +8,17 @@ Native generator for TypeScript / Effect schemas from Spatie Laravel Data classe
 |---|---|---|
 | npm `@michael4d45/effect-schema-generator` | `js/` | Vite, `npm run types:generate`, CI |
 | Composer `michael4d45/effect-schema-generator` | `php/` (root `composer.json` for Packagist) | `#[Optional]` attributes + Artisan wrapper |
-| Cargo `effect-schema-generator` | crate root | the `effect-schema` binary |
+| Cargo `effect-schema-generator` | crate root | PHP CLI `effect-schema` |
+| Cargo [`effect-schema-rust`](crates/effect-schema-rust) | `crates/effect-schema-rust/` | Rust CLI `effect-schema-rust` |
+| Cargo [`effect-schema-core`](crates/effect-schema-core) | `crates/effect-schema-core/` | Shared model, transformers and writer |
 
-Apps should **generate types from npm**, not from `php artisan`, so Alpine Docker/CI and Lerd Vite do not boot Laravel (~0.9s) and do not need a sibling `cargo build`.
+PHP apps can generate types through npm without booting Laravel. Rust apps can build just the Rust CLI with `cargo build --locked -p effect-schema-rust` and run `target/debug/effect-schema-rust transform --config effect-schema.toml`. See the [Rust configuration and example](crates/effect-schema-rust/README.md).
 
-## Local binary
+## Test the workspace and build the PHP CLI
 
 ```bash
-cargo test
-cargo build --release
+cargo test --workspace --locked
+cargo build --release --locked
 ./target/release/effect-schema transform --config effect-schema.toml
 ```
 

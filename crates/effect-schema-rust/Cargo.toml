@@ -1,0 +1,21 @@
+[package]
+name = "effect-schema-rust"
+version = "0.1.0"
+license = "MIT"
+description = "Generate TypeScript and Effect schemas from Rust DTOs"
+edition = "2021"
+publish = false
+
+[dependencies]
+syn = { version = "3", features = ["full"] }
+effect-schema-core.workspace = true
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+toml = "1.2"
+serde_json = "1"
+serde_derive_internals = "0.30"
+walkdir = "2"
+
+[dev-dependencies]
+tempfile = "3"

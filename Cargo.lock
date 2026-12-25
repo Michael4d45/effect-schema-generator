@@ -68,6 +68,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "anyhow"
+version = "1.0.105"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902"
+
+[[package]]
 name = "ariadne"
 version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -257,10 +263,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d0881ea181b1df73ff77ffaaf9c7544ecc11e82fba9b5f27b262a3c73a332555"
 
 [[package]]
+name = "effect-schema-core"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "effect-schema-generator"
 version = "0.7.2"
 dependencies = [
  "clap",
+ "effect-schema-core",
  "mago-allocator",
  "mago-database",
  "mago-docblock",
@@ -273,6 +288,22 @@ dependencies = [
  "serde_json",
  "tempfile",
  "thiserror",
+ "toml",
+ "walkdir",
+]
+
+[[package]]
+name = "effect-schema-rust"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "effect-schema-core",
+ "serde",
+ "serde_derive_internals",
+ "serde_json",
+ "syn 3.0.10",
+ "tempfile",
  "toml",
  "walkdir",
 ]

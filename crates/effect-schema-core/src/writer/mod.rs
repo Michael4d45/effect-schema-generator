@@ -2,14 +2,13 @@ mod types;
 
 pub use types::default_transform;
 
-use crate::config::Config;
 use crate::ir::{EnumIr, NamespaceIr, RootIr, SchemaIr, WriterContext};
 use crate::plugins::{
     is_enum_writer, ConstObjectEnumWriter, EffectSchemaEnumWriter, Transformer, TypeEnumWriter,
 };
-use crate::Result;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
+use std::io::{Error, ErrorKind, Result};
 use std::path::Path;
 use types::{collect_referenced_types, transform_type, write_property_line, ReferencedType};
 
@@ -97,7 +96,19 @@ pub fn fqcn_file_path(fqcn: &str) -> String {
     }
 }
 
-pub fn write(ir: &RootIr, transformers: &[Box<dyn Transformer>], config: &Config) -> Result<()> {
+#[derive(Debug, Default)]
+pub struct WriteOptions {
+    pub output_directory: std::path::PathBuf,
+    pub clear_output_directory_before_write: bool,
+    /// Protect source trees when clearing a previous generation.
+    pub input_paths: Vec<std::path::PathBuf>,
+}
+
+pub fn write(
+    ir: &RootIr,
+    transformers: &[Box<dyn Transformer>],
+    config: &WriteOptions,
+) -> Result<()> {
     let mut ir = ir.clone();
     for transformer in transformers {
         transformer.preprocess(&mut ir);
@@ -169,9 +180,10 @@ fn validate_relative_path(relative: &str) -> Result<()> {
             .components()
             .any(|part| !matches!(part, Component::Normal(_) | Component::CurDir))
     {
-        return Err(crate::Error::Config(format!(
-            "invalid output file path: {relative}"
-        )));
+        return Err(Error::new(
+            ErrorKind::InvalidInput,
+            format!("invalid output file path: {relative}"),
+        ));
     }
     Ok(())
 }
@@ -182,10 +194,10 @@ fn write_output_file(output_directory: &Path, relative: &str, content: &str) -> 
     for component in Path::new(relative).components() {
         full.push(component);
         if full.is_symlink() {
-            return Err(crate::Error::Config(format!(
-                "refusing to write through symlink: {}",
-                full.display()
-            )));
+            return Err(Error::new(
+                ErrorKind::InvalidInput,
+                format!("refusing to write through symlink: {}", full.display()),
+            ));
         }
     }
     if let Some(parent) = full.parent() {
@@ -196,13 +208,13 @@ fn write_output_file(output_directory: &Path, relative: &str, content: &str) -> 
     Ok(())
 }
 
-fn clear_output_directory_contents(config: &Config) -> Result<()> {
+fn clear_output_directory_contents(config: &WriteOptions) -> Result<()> {
     let dir = &config.output_directory;
     if !dir.is_dir() {
         return Ok(());
     }
     let output = dir.canonicalize()?;
-    let inputs = config.data_paths.iter().chain(&config.enum_paths);
+    let inputs = config.input_paths.iter();
     if dir.is_symlink()
         || std::env::current_dir()?
             .canonicalize()?
@@ -211,10 +223,10 @@ fn clear_output_directory_contents(config: &Config) -> Result<()> {
             .filter_map(|p| p.canonicalize().ok())
             .any(|p| p.starts_with(&output))
     {
-        return Err(crate::Error::Config(format!(
-            "refusing to clear output directory: {}",
-            dir.display()
-        )));
+        return Err(Error::new(
+            ErrorKind::InvalidInput,
+            format!("refusing to clear output directory: {}", dir.display()),
+        ));
     }
     for entry in fs::read_dir(dir)? {
         let entry = entry?;
