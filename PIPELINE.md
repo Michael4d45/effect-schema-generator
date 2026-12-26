@@ -2,8 +2,6 @@
 
 Rust port of `Laravel-Effect-Generator`. Same stages, mago crates instead of PHP reflection / phpstan phpdoc-parser.
 
-PHP source of truth: `/home/michael/Projects/Laravel-Effect-Generator`
-
 ## Stages (PHP → Rust)
 
 ```
