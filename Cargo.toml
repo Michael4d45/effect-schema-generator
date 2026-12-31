@@ -7,10 +7,10 @@ effect-schema-core = { path = "crates/effect-schema-core", version = "0.1.0" }
 
 [package]
 name = "effect-schema-generator"
-version = "0.7.2"
+version = "0.8.0"
 edition = "2021"
 rust-version = "1.100"
-description = "Generate TypeScript interfaces and Effect schemas from PHP Spatie Data classes"
+description = "Generate TypeScript interfaces and Effect schemas from PHP Spatie Data classes and Rust DTOs"
 license = "MIT"
 
 [[bin]]

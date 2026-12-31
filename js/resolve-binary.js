@@ -59,12 +59,13 @@ export const platformPackageNames = () => {
     return [];
 };
 
-const binaryFromPackage = (pkgName) => {
+const executableName = (binaryName) =>
+    process.platform === 'win32' ? `${binaryName}.exe` : binaryName;
+
+const binaryFromPackage = (pkgName, binaryName) => {
     try {
         const pkgJson = require.resolve(`${pkgName}/package.json`);
-        const binName =
-            process.platform === 'win32' ? 'effect-schema.exe' : 'effect-schema';
-        const bin = path.join(path.dirname(pkgJson), binName);
+        const bin = path.join(path.dirname(pkgJson), executableName(binaryName));
         return existsSync(bin) ? bin : null;
     } catch {
         return null;
@@ -72,26 +73,34 @@ const binaryFromPackage = (pkgName) => {
 };
 
 /**
- * Resolve the native effect-schema binary for this platform.
+ * Resolve a native effect-schema binary (`effect-schema` or `effect-schema-rust`)
+ * for this platform.
  * @param {string} [projectRoot]
+ * @param {'effect-schema' | 'effect-schema-rust'} [binaryName='effect-schema']
  * @returns {string}
  */
-export const resolveBinary = (projectRoot) => {
-    const fromEnv = process.env.EFFECT_SCHEMA_BIN;
-    if (fromEnv && existsSync(fromEnv)) {
-        return fromEnv;
+export const resolveBinary = (projectRoot, binaryName = 'effect-schema') => {
+    const envVars =
+        binaryName === 'effect-schema-rust'
+            ? ['EFFECT_SCHEMA_RUST_BIN', 'EFFECT_SCHEMA_BIN']
+            : ['EFFECT_SCHEMA_BIN'];
+    for (const envVar of envVars) {
+        const fromEnv = process.env[envVar];
+        if (fromEnv && existsSync(fromEnv)) {
+            return fromEnv;
+        }
     }
 
+    const binName = executableName(binaryName);
+
     for (const pkgName of platformPackageNames()) {
-        const fromPkg = binaryFromPackage(pkgName);
+        const fromPkg = binaryFromPackage(pkgName, binaryName);
         if (fromPkg) {
             return fromPkg;
         }
     }
 
     for (const dir of bundledBinaryDirs()) {
-        const binName =
-            process.platform === 'win32' ? 'effect-schema.exe' : 'effect-schema';
         const bundled = path.join(packageRoot, 'binaries', dir, binName);
         if (existsSync(bundled)) {
             return bundled;
@@ -100,26 +109,38 @@ export const resolveBinary = (projectRoot) => {
 
     const crateRoot = path.resolve(packageRoot, '..');
     for (const candidate of [
-        path.join(crateRoot, 'target/release/effect-schema'),
-        path.join(crateRoot, 'target/debug/effect-schema'),
+        path.join(crateRoot, 'target/release', binName),
+        path.join(crateRoot, 'target/debug', binName),
     ]) {
         if (existsSync(candidate)) {
             return candidate;
         }
     }
 
-    if (projectRoot) {
-        const vendorBin = path.join(projectRoot, 'vendor/bin/effect-schema');
+    if (projectRoot && binaryName === 'effect-schema') {
+        const vendorBin = path.join(projectRoot, 'vendor/bin', binName);
         if (existsSync(vendorBin)) {
             return vendorBin;
         }
     }
 
     const expected = platformPackageNames()[0] ?? 'this platform';
+    const overrideHint =
+        binaryName === 'effect-schema-rust'
+            ? 'EFFECT_SCHEMA_RUST_BIN or EFFECT_SCHEMA_BIN'
+            : 'EFFECT_SCHEMA_BIN';
     throw new Error(
-        `Native effect-schema binary not found for ${process.platform}-${process.arch}` +
+        `Native ${binaryName} binary not found for ${process.platform}-${process.arch}` +
             `${process.platform === 'linux' ? ` (${isMusl() ? 'musl' : 'gnu'})` : ''}. ` +
             `npm install should pull @michael4d45/effect-schema-generator (binary for ${expected}). ` +
-            `Set EFFECT_SCHEMA_BIN to override.`,
+            `Set ${overrideHint} to override.`,
     );
 };
+
+/**
+ * Resolve the native Rust DTO generator (`effect-schema-rust`) for this platform.
+ * @param {string} [projectRoot]
+ * @returns {string}
+ */
+export const resolveRustBinary = (projectRoot) =>
+    resolveBinary(projectRoot, 'effect-schema-rust');

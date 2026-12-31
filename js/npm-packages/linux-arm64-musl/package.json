@@ -1,11 +1,22 @@
 {
   "name": "@michael4d45/effect-schema-generator-linux-arm64-musl",
-  "version": "0.7.2",
+  "version": "0.8.0",
   "description": "Linux arm64 musl binary for @michael4d45/effect-schema-generator",
   "license": "MIT",
-  "os": ["linux"],
-  "cpu": ["arm64"],
-  "libc": ["musl"],
-  "files": ["effect-schema"],
-  "publishConfig": { "access": "public" }
+  "os": [
+    "linux"
+  ],
+  "cpu": [
+    "arm64"
+  ],
+  "libc": [
+    "musl"
+  ],
+  "files": [
+    "effect-schema",
+    "effect-schema-rust"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
 }

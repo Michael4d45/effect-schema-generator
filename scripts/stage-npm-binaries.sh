@@ -7,26 +7,29 @@ BUNDLED="$ROOT/js/binaries"
 
 stage() {
     local pkg="$1"
-    local src="$2"
+    local bin="$2"
+    local src="$3"
     if [[ ! -f "$src" ]]; then
-        echo "skip ${pkg}: missing ${src}" >&2
+        echo "skip ${pkg}/${bin}: missing ${src}" >&2
         return 0
     fi
-    local dest="$PACKAGES/${pkg}/effect-schema"
+    local dest="$PACKAGES/${pkg}/${bin}"
     mkdir -p "$(dirname "$dest")" "$BUNDLED/${pkg}"
     cp "$src" "$dest"
-    cp "$src" "$BUNDLED/${pkg}/effect-schema"
-    chmod +x "$dest" "$BUNDLED/${pkg}/effect-schema"
+    cp "$src" "$BUNDLED/${pkg}/${bin}"
+    chmod +x "$dest" "$BUNDLED/${pkg}/${bin}"
     if command -v strip >/dev/null 2>&1; then
-        strip "$dest" "$BUNDLED/${pkg}/effect-schema" || true
+        strip "$dest" "$BUNDLED/${pkg}/${bin}" || true
     fi
-    echo "staged ${pkg} ($(wc -c < "$dest") bytes)"
+    echo "staged ${pkg}/${bin} ($(wc -c < "$dest") bytes)"
 }
 
-stage linux-x64-gnu "$ROOT/target/release/effect-schema"
-stage linux-x64-gnu "$ROOT/target/x86_64-unknown-linux-gnu/release/effect-schema"
-stage linux-x64-musl "$ROOT/target/x86_64-unknown-linux-musl/release/effect-schema"
-stage linux-arm64-gnu "$ROOT/target/aarch64-unknown-linux-gnu/release/effect-schema"
-stage linux-arm64-musl "$ROOT/target/aarch64-unknown-linux-musl/release/effect-schema"
-stage darwin-arm64 "$ROOT/target/aarch64-apple-darwin/release/effect-schema"
-stage darwin-x64 "$ROOT/target/x86_64-apple-darwin/release/effect-schema"
+for bin in effect-schema effect-schema-rust; do
+    stage linux-x64-gnu "$bin" "$ROOT/target/release/${bin}"
+    stage linux-x64-gnu "$bin" "$ROOT/target/x86_64-unknown-linux-gnu/release/${bin}"
+    stage linux-x64-musl "$bin" "$ROOT/target/x86_64-unknown-linux-musl/release/${bin}"
+    stage linux-arm64-gnu "$bin" "$ROOT/target/aarch64-unknown-linux-gnu/release/${bin}"
+    stage linux-arm64-musl "$bin" "$ROOT/target/aarch64-unknown-linux-musl/release/${bin}"
+    stage darwin-arm64 "$bin" "$ROOT/target/aarch64-apple-darwin/release/${bin}"
+    stage darwin-x64 "$bin" "$ROOT/target/x86_64-apple-darwin/release/${bin}"
+done

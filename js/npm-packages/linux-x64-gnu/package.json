@@ -1,11 +1,22 @@
 {
   "name": "@michael4d45/effect-schema-generator-linux-x64-gnu",
-  "version": "0.7.2",
+  "version": "0.8.0",
   "description": "Linux x64 glibc binary for @michael4d45/effect-schema-generator",
   "license": "MIT",
-  "os": ["linux"],
-  "cpu": ["x64"],
-  "libc": ["glibc"],
-  "files": ["effect-schema"],
-  "publishConfig": { "access": "public" }
+  "os": [
+    "linux"
+  ],
+  "cpu": [
+    "x64"
+  ],
+  "libc": [
+    "glibc"
+  ],
+  "files": [
+    "effect-schema",
+    "effect-schema-rust"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
 }

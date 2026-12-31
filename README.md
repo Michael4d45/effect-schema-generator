@@ -6,20 +6,21 @@ This Cargo workspace generates TypeScript interfaces and Effect schemas from Spa
 
 | Distro | Path | Who consumes it |
 |---|---|---|
-| npm `@michael4d45/effect-schema-generator` | `js/` | Vite, `npm run types:generate`, CI |
+| npm `@michael4d45/effect-schema-generator` | `js/` | Vite, `effect-schema`, `effect-schema-rust`, CI |
 | Composer `michael4d45/effect-schema-generator` | `php/` (root `composer.json` for Packagist) | `#[Optional]` attributes + Artisan wrapper |
 | Cargo `effect-schema-generator` | crate root | PHP CLI `effect-schema` |
 | Cargo [`effect-schema-rust`](crates/effect-schema-rust) | `crates/effect-schema-rust/` | Rust CLI `effect-schema-rust` |
 | Cargo [`effect-schema-core`](crates/effect-schema-core) | `crates/effect-schema-core/` | Shared model, transformers and writer |
 
-PHP apps can generate types through npm without booting Laravel. Rust apps can build just the Rust CLI with `cargo build --locked -p effect-schema-rust` and run `target/debug/effect-schema-rust transform --config effect-schema.toml`. See the [Rust configuration and example](crates/effect-schema-rust/README.md).
+Both PHP and Rust apps can install `@michael4d45/effect-schema-generator` via npm to run `effect-schema` or `effect-schema-rust` without booting Laravel or installing Cargo. To build locally from source instead, run `cargo build --locked -p effect-schema-rust` and `target/debug/effect-schema-rust transform --config effect-schema.toml`. See the [Rust configuration and example](crates/effect-schema-rust/README.md).
 
-## Test the workspace and build the PHP CLI
+## Test the workspace and build both CLIs
 
 ```bash
 cargo test --workspace --locked
-cargo build --release --locked
+cargo build --release --locked -p effect-schema-generator -p effect-schema-rust
 ./target/release/effect-schema transform --config effect-schema.toml
+./target/release/effect-schema-rust transform --config crates/effect-schema-rust/effect-schema.toml
 ```
 
 Musl (Alpine / static Linux):
@@ -31,7 +32,7 @@ rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl
 
 ## Publish
 
-GitHub Actions (`.github/workflows/release.yml`) builds platform binaries, copies them into `js/binaries/`, and `npm publish`s `@michael4d45/effect-schema-generator` via npm Trusted Publishing (OIDC). Configure the trusted publisher on that npm package for repo `Michael4d45/effect-schema-generator` and workflow `release.yml`.
+GitHub Actions (`.github/workflows/release.yml`) builds platform binaries for both `effect-schema` and `effect-schema-rust`, copies them into `js/binaries/`, and `npm publish`s `@michael4d45/effect-schema-generator` via npm Trusted Publishing (OIDC). Configure the trusted publisher on that npm package for repo `Michael4d45/effect-schema-generator` and workflow `release.yml`.
 
 Choose a fresh version and update Cargo.toml, js/package.json, the platform manifests under js/npm-packages, and both lockfiles. Commit the changes and wait for CI to pass. From that commit, run the following with Python 3.11 or later.
 

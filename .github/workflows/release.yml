@@ -40,16 +40,18 @@ jobs:
       - name: Install musl toolchain
         run: sudo apt-get update && sudo apt-get install -y musl-tools
       - name: Build gnu
-        run: cargo build --locked --release --target x86_64-unknown-linux-gnu
+        run: cargo build --locked --release -p effect-schema-generator -p effect-schema-rust --target x86_64-unknown-linux-gnu
       - name: Build musl
-        run: cargo build --locked --release --target x86_64-unknown-linux-musl
+        run: cargo build --locked --release -p effect-schema-generator -p effect-schema-rust --target x86_64-unknown-linux-musl
         env:
           CC_x86_64_unknown_linux_musl: musl-gcc
       - name: Stage
         run: |
           mkdir -p dist/linux-x64-gnu dist/linux-x64-musl
           cp target/x86_64-unknown-linux-gnu/release/effect-schema dist/linux-x64-gnu/
+          cp target/x86_64-unknown-linux-gnu/release/effect-schema-rust dist/linux-x64-gnu/
           cp target/x86_64-unknown-linux-musl/release/effect-schema dist/linux-x64-musl/
+          cp target/x86_64-unknown-linux-musl/release/effect-schema-rust dist/linux-x64-musl/
       - uses: actions/upload-artifact@v4
         with:
           name: linux-x64
@@ -66,16 +68,18 @@ jobs:
       - name: Install musl toolchain
         run: sudo apt-get update && sudo apt-get install -y musl-tools
       - name: Build gnu
-        run: cargo build --locked --release --target aarch64-unknown-linux-gnu
+        run: cargo build --locked --release -p effect-schema-generator -p effect-schema-rust --target aarch64-unknown-linux-gnu
       - name: Build musl
-        run: cargo build --locked --release --target aarch64-unknown-linux-musl
+        run: cargo build --locked --release -p effect-schema-generator -p effect-schema-rust --target aarch64-unknown-linux-musl
         env:
           CC_aarch64_unknown_linux_musl: musl-gcc
       - name: Stage
         run: |
           mkdir -p dist/linux-arm64-gnu dist/linux-arm64-musl
           cp target/aarch64-unknown-linux-gnu/release/effect-schema dist/linux-arm64-gnu/
+          cp target/aarch64-unknown-linux-gnu/release/effect-schema-rust dist/linux-arm64-gnu/
           cp target/aarch64-unknown-linux-musl/release/effect-schema dist/linux-arm64-musl/
+          cp target/aarch64-unknown-linux-musl/release/effect-schema-rust dist/linux-arm64-musl/
       - uses: actions/upload-artifact@v4
         with:
           name: linux-arm64
@@ -89,13 +93,15 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
-      - run: cargo build --locked --release --target aarch64-apple-darwin
-      - run: cargo build --locked --release --target x86_64-apple-darwin
+      - run: cargo build --locked --release -p effect-schema-generator -p effect-schema-rust --target aarch64-apple-darwin
+      - run: cargo build --locked --release -p effect-schema-generator -p effect-schema-rust --target x86_64-apple-darwin
       - name: Stage
         run: |
           mkdir -p dist/darwin-arm64 dist/darwin-x64
           cp target/aarch64-apple-darwin/release/effect-schema dist/darwin-arm64/
+          cp target/aarch64-apple-darwin/release/effect-schema-rust dist/darwin-arm64/
           cp target/x86_64-apple-darwin/release/effect-schema dist/darwin-x64/
+          cp target/x86_64-apple-darwin/release/effect-schema-rust dist/darwin-x64/
       - uses: actions/upload-artifact@v4
         with:
           name: darwin
@@ -120,20 +126,23 @@ jobs:
       - name: Stage binaries into npm packages
         run: |
           set -euo pipefail
-          copy_bin() {
-            local src="$1" dest_dir="$2"
+          copy_pair() {
+            local src_dir="$1" dest_dir="$2"
             mkdir -p "js/npm-packages/${dest_dir}" "js/binaries/${dest_dir}"
-            cp "$src" "js/npm-packages/${dest_dir}/effect-schema"
-            cp "$src" "js/binaries/${dest_dir}/effect-schema"
-            chmod +x "js/npm-packages/${dest_dir}/effect-schema" "js/binaries/${dest_dir}/effect-schema"
+            for bin in effect-schema effect-schema-rust; do
+              cp "${src_dir}/${bin}" "js/npm-packages/${dest_dir}/${bin}"
+              cp "${src_dir}/${bin}" "js/binaries/${dest_dir}/${bin}"
+              chmod +x "js/npm-packages/${dest_dir}/${bin}" "js/binaries/${dest_dir}/${bin}"
+            done
           }
-          copy_bin artifacts/linux-x64/linux-x64-gnu/effect-schema linux-x64-gnu
-          copy_bin artifacts/linux-x64/linux-x64-musl/effect-schema linux-x64-musl
-          copy_bin artifacts/linux-arm64/linux-arm64-gnu/effect-schema linux-arm64-gnu
-          copy_bin artifacts/linux-arm64/linux-arm64-musl/effect-schema linux-arm64-musl
-          copy_bin artifacts/darwin/darwin-arm64/effect-schema darwin-arm64
-          copy_bin artifacts/darwin/darwin-x64/effect-schema darwin-x64
-          strip js/npm-packages/linux-*/effect-schema js/binaries/linux-*/effect-schema || true
+          copy_pair artifacts/linux-x64/linux-x64-gnu linux-x64-gnu
+          copy_pair artifacts/linux-x64/linux-x64-musl linux-x64-musl
+          copy_pair artifacts/linux-arm64/linux-arm64-gnu linux-arm64-gnu
+          copy_pair artifacts/linux-arm64/linux-arm64-musl linux-arm64-musl
+          copy_pair artifacts/darwin/darwin-arm64 darwin-arm64
+          copy_pair artifacts/darwin/darwin-x64 darwin-x64
+          strip js/npm-packages/linux-*/effect-schema js/npm-packages/linux-*/effect-schema-rust \
+                js/binaries/linux-*/effect-schema js/binaries/linux-*/effect-schema-rust || true
 
       - name: Publish npm packages
         run: ./scripts/npm-publish.sh

@@ -1,7 +1,7 @@
 {
   "name": "@michael4d45/effect-schema-generator",
-  "version": "0.7.2",
-  "description": "Generate TypeScript interfaces and Effect schemas from Spatie Laravel Data classes",
+  "version": "0.8.0",
+  "description": "Generate TypeScript interfaces and Effect schemas from Spatie Laravel Data classes and Rust DTOs",
   "type": "module",
   "license": "MIT",
   "author": "Michael",
@@ -11,7 +11,8 @@
   },
   "homepage": "https://github.com/Michael4d45/effect-schema-generator",
   "bin": {
-    "effect-schema": "bin/effect-schema.js"
+    "effect-schema": "bin/effect-schema.js",
+    "effect-schema-rust": "bin/effect-schema-rust.js"
   },
   "exports": {
     ".": {

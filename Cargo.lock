@@ -272,7 +272,7 @@ dependencies = [
 
 [[package]]
 name = "effect-schema-generator"
-version = "0.7.2"
+version = "0.8.0"
 dependencies = [
  "clap",
  "effect-schema-core",
